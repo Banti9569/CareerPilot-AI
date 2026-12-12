@@ -14,6 +14,11 @@ def create_app(config_name="default", config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
+    # Log only whether GEMINI_API_KEY is present (never log the key itself)
+    raw_gemini_key = (app.config.get("GEMINI_API_KEY") or "").strip()
+    has_gemini_key = bool(raw_gemini_key and raw_gemini_key != "your_gemini_api_key_here")
+    print(f"[CareerPilot AI] Startup: GEMINI_API_KEY found = {'yes' if has_gemini_key else 'no'}", flush=True)
+
     # Initialize SQLite database & migrations
     init_db(app.config["DB_PATH"])
 

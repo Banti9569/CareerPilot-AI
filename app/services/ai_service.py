@@ -27,6 +27,7 @@ class AIServiceError(Exception):
 def _get_client():
     api_key = current_app.config.get("GEMINI_API_KEY") if current_app else os.getenv("GEMINI_API_KEY")
     if not api_key or api_key == "your_gemini_api_key_here":
+        _log_error("Model [none] AuthError - GEMINI_API_KEY is missing or placeholder.")
         raise AIServiceError(
             "Gemini API key is not configured. Please add a valid GEMINI_API_KEY to your .env file.",
             technical_details="Missing GEMINI_API_KEY",
@@ -36,13 +37,15 @@ def _get_client():
 
 
 def _log_error(msg: str):
+    timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    line = f"[{timestamp}] {msg}"
+    print(f"[GEMINI ERROR] {line}", flush=True)
     try:
         log_dir = Path(current_app.config.get("LOG_DIR", "logs")) if current_app else Path("logs")
         log_dir.mkdir(exist_ok=True)
         log_file = log_dir / "gemini_errors.log"
-        timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
         with open(log_file, "a", encoding="utf-8") as f:
-            f.write(f"[{timestamp}] {msg}\n")
+            f.write(line + "\n")
     except Exception:
         pass
 

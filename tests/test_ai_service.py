@@ -1,5 +1,6 @@
 from unittest.mock import patch
 import pytest
+from app import create_app
 from app.services.ai_service import (
     extract_json_from_text,
     _get_cache,
@@ -110,3 +111,40 @@ def test_generate_ai_fallback_from_404_503_to_backup_model(app):
                 assert out == '{"ok": true}'
                 assert "gemini-3.8-flash" in called_models
                 assert "gemini-3.5-flash-lite" in called_models
+
+
+def test_startup_logs_gemini_key_presence_without_exposing_key(capsys, tmp_path):
+    db_file = str(tmp_path / "startup_test.db")
+    secret_sentinel = "SECRET_SENTINEL_NEVER_LOG_THIS_KEY_98765"
+
+    create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": secret_sentinel})
+    out_yes = capsys.readouterr().out
+    assert "GEMINI_API_KEY found = yes" in out_yes
+    assert secret_sentinel not in out_yes
+
+    create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": ""})
+    out_no = capsys.readouterr().out
+    assert "GEMINI_API_KEY found = no" in out_no
+
+
+def test_gemini_error_prints_to_stdout_with_model_type_and_message(app, capsys):
+    app.config["GEMINI_API_KEY"] = "fake_key_for_test"
+    app.config["GEMINI_MODELS"] = ["gemini-3.8-flash"]
+
+    class FakeModels:
+        def generate_content(self, **kwargs):
+            raise RuntimeError("simulated render timeout")
+
+    class FakeClient:
+        models = FakeModels()
+
+    with app.app_context():
+        with patch("app.services.ai_service.genai.Client", return_value=FakeClient()):
+            with patch("app.services.ai_service.time.sleep"):
+                with pytest.raises(AIServiceError):
+                    generate_ai("Unique stdout log test 13579")
+
+    stdout = capsys.readouterr().out
+    assert "gemini-3.8-flash" in stdout
+    assert "RuntimeError" in stdout
+    assert "simulated render timeout" in stdout
