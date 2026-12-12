@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Interview Preparation{% endblock %}
+{% block page_title %}Interview Preparation{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 style="margin-bottom: 4px;">Interview Preparation</h1>
+    <p style="font-size: 14px;">Generate technical and HR interview questions with sample answers and preparation tips.</p>
+  </div>
+  {% if active_session %}
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 13px; color: var(--text-dim);">Practiced:</span>
+      <span class="badge badge-success">
+        <span id="practiceCounter">{{ active_session.practiced_indices|length }}</span> / {{ active_session.questions|length }} Completed
+      </span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Generator Form -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('message-square', 18) }}
+      <span>Create Practice Session</span>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('interview.index') }}" class="ai-loading-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label" for="job_role">Target Job Role</label>
+        <input type="text" id="job_role" name="job_role" class="form-control" placeholder="e.g. Python Backend Developer" value="{{ active_session.role_title if active_session else '' }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="experience">Experience Level</label>
+        <select id="experience" name="experience" class="form-select">
+          <option value="Fresher" {% if active_session and active_session.level == 'Fresher' %}selected{% endif %}>Fresher (0-1 Year)</option>
+          <option value="Junior (1-2 Years)" {% if active_session and active_session.level == 'Junior (1-2 Years)' %}selected{% endif %}>Junior (1-2 Years)</option>
+          <option value="Mid-Level (3-5 Years)" {% if active_session and active_session.level == 'Mid-Level (3-5 Years)' %}selected{% endif %}>Mid-Level (3-5 Years)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="interview_type">Interview Category</label>
+        <select id="interview_type" name="interview_type" class="form-select">
+          <option value="Both" {% if not active_session or active_session.interview_type == 'Both' %}selected{% endif %}>Both (Technical &amp; HR)</option>
+          <option value="Technical" {% if active_session and active_session.interview_type == 'Technical' %}selected{% endif %}>Technical</option>
+          <option value="HR" {% if active_session and active_session.interview_type in ['HR', 'HR / Behavioral'] %}selected{% endif %}>HR</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary" data-loading-text="Generating interview questions...">
+        <span>Generate Questions</span>
+        {{ lucide('arrow-right', 16) }}
+      </button>
+    </div>
+
+    <div class="ai-loading-status" style="display: none; margin-top: 14px; padding: 12px; background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--radius-md); text-align: center; font-size: 13px; font-weight: 500;">
+      Generating interview questions and sample answers with Gemini AI...
+    </div>
+  </form>
+</div>
+
+{% if error_message %}
+  <div class="alert alert-error">
+    {{ lucide('alert-circle', 18) }}
+    <div>{{ error_message }}</div>
+  </div>
+{% endif %}
+
+{% if active_session %}
+  <div style="margin-bottom: 16px;">
+    <h2>
+      {{ active_session.role_title }}
+      <span class="badge badge-purple" style="margin-left: 8px;">{{ active_session.level }}</span>
+      <span class="badge badge-blue" style="margin-left: 4px;">{{ active_session.interview_type }}</span>
+    </h2>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 28px;">
+    {% for q in active_session.questions %}
+      {% set idx = loop.index0 %}
+      {% set is_practiced = idx in active_session.practiced_indices %}
+      {% set q_cat = active_session.categories[idx] if active_session.categories and idx < active_session.categories|length else active_session.interview_type %}
+      <div class="interview-item">
+        <div class="interview-question-header">
+          <div style="display: flex; align-items: flex-start; gap: 12px;">
+            <label style="display: flex; align-items: center; cursor: pointer; margin-top: 3px;" onclick="event.stopPropagation();">
+              <input type="checkbox" class="practice-toggle-check" data-session="{{ active_session.id }}" data-index="{{ idx }}" {% if is_practiced %}checked{% endif %} style="width: 17px; height: 17px; accent-color: var(--accent-green);">
+            </label>
+            <div>
+              <div style="display: flex; gap: 6px; margin-bottom: 4px;">
+                <span class="badge badge-blue">Q{{ loop.index }}</span>
+                <span class="badge {% if 'hr' in q_cat|lower %}badge-purple{% else %}badge-neutral{% endif %}">{{ q_cat }}</span>
+              </div>
+              <strong style="font-size: 14px; color: var(--text-main); display: block;">{{ q }}</strong>
+            </div>
+          </div>
+          <span class="accordion-chevron" style="color: var(--text-dim); font-size: 12px;">
+            {{ lucide('chevron-down', 16) }}
+          </span>
+        </div>
+
+        <div class="interview-body {% if loop.first %}open{% endif %}">
+          <div style="margin-bottom: 14px;">
+            <strong style="font-size: 12px; text-transform: uppercase; color: var(--accent-green); display: block; margin-bottom: 6px;">
+              Sample Answer
+            </strong>
+            <div style="padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-main);">
+              {{ active_session.answers[idx] if active_session.answers and idx < active_session.answers|length else 'Structure your answer clearly with context, actions taken, and outcomes.' }}
+            </div>
+          </div>
+
+          <div>
+            <strong style="font-size: 12px; text-transform: uppercase; color: var(--warning); display: block; margin-bottom: 6px;">
+              Preparation Tip
+            </strong>
+            <div style="padding: 12px 14px; background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-main);">
+              {{ active_session.tips[idx] if active_session.tips and idx < active_session.tips|length else 'Keep your response concise and back up claims with real project examples.' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% elif not error_message %}
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="empty-state">
+      <div class="empty-state-icon">{{ lucide('message-square', 22) }}</div>
+      <h3>No interview sessions yet</h3>
+      <p>Enter a target job role above to generate technical and HR questions with sample answers and tips.</p>
+    </div>
+  </div>
+{% endif %}
+
+{% if past_interviews %}
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('folder', 18) }}
+        <span>Saved Interview Sessions</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for session_item in past_interviews %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="font-size: 14px;">{{ session_item.role_title }}</strong>
+            <span class="badge badge-purple" style="margin-left: 8px;">{{ session_item.level }}</span>
+            <span style="font-size: 12px; color: var(--text-dim); margin-left: 8px;">{{ session_item.created_at }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="badge badge-success">
+              {{ session_item.practiced_indices|length }}/{{ session_item.questions|length }} Practiced
+            </span>
+            <a href="{{ url_for('interview.view_session', session_id=session_item.id) }}" class="btn btn-outline btn-sm">Open</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

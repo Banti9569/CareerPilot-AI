@@ -1,0 +1,136 @@
+{% from "partials/icons.html" import lucide %}
+{% set use_app_shell = current_user is not none and request.blueprint not in ['main', 'auth'] %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CareerPilot AI - AI career assistant for students and freshers.">
+  <title>{% block title %}CareerPilot AI{% endblock %} - CareerPilot AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{{ 'app-body' if use_app_shell else 'public-body' }}">
+  {% if use_app_shell %}
+    <div class="app-container">
+      {% include "partials/sidebar.html" %}
+
+      <div class="main-wrapper">
+        {% include "partials/topbar.html" %}
+
+        <main class="main-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="flash-stack">
+                {% for category, message in messages %}
+                  <div class="alert alert-{{ 'error' if category in ['danger', 'error'] else category }}">
+                    {% if category == 'success' %}
+                      {{ lucide('check-circle', 18) }}
+                    {% elif category in ['error', 'danger', 'warning'] %}
+                      {{ lucide('alert-circle', 18) }}
+                    {% else %}
+                      {{ lucide('info', 18) }}
+                    {% endif %}
+                    <div>{{ message }}</div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          {% block content %}{% endblock %}
+        </main>
+
+        <footer class="app-footer">
+          <div>CareerPilot AI &copy; {{ current_year }} &bull; Student Career Assistant</div>
+          <div>
+            <a href="{{ url_for('main.about') }}">About</a>
+          </div>
+        </footer>
+      </div>
+    </div>
+  {% else %}
+    <header class="public-nav-wrap">
+      <nav class="public-nav" aria-label="Primary Navigation">
+        <a href="{{ url_for('main.index') }}" class="brand-link">
+          <div class="brand-badge">
+            {{ lucide('compass', 18) }}
+          </div>
+          <div class="brand-text">CareerPilot AI</div>
+        </a>
+
+        <button class="public-nav-toggle" id="publicNavToggle" type="button" aria-label="Toggle Navigation" aria-expanded="false">
+          {{ lucide('menu', 20) }}
+        </button>
+
+        <ul class="public-nav-links" id="publicNavLinks">
+          <li><a href="{{ url_for('main.index') }}" class="{{ 'active' if request.endpoint == 'main.index' else '' }}">Home</a></li>
+          <li><a href="{{ url_for('main.index') }}#how-it-works">How it works</a></li>
+          <li><a href="{{ url_for('main.index') }}#features">Features</a></li>
+          <li><a href="{{ url_for('main.about') }}" class="{{ 'active' if request.endpoint == 'main.about' else '' }}">About</a></li>
+          {% if current_user %}
+            <li><a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-sm nav-cta-btn">Dashboard</a></li>
+          {% else %}
+            <li><a href="{{ url_for('auth.login') }}" class="{{ 'active' if request.endpoint == 'auth.login' else '' }}">Log in</a></li>
+            <li><a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm nav-cta-btn">Sign up</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="site-container" style="margin-top: 20px;">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'error' if category in ['danger', 'error'] else category }}">
+              {% if category == 'success' %}
+                {{ lucide('check-circle', 18) }}
+              {% elif category in ['error', 'danger', 'warning'] %}
+                {{ lucide('alert-circle', 18) }}
+              {% else %}
+                {{ lucide('info', 18) }}
+              {% endif %}
+              <div>{{ message }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="public-main">
+      {{ self.content() }}
+    </main>
+
+    <footer class="public-footer">
+      <div class="public-footer-inner">
+        <div>
+          <a href="{{ url_for('main.index') }}" class="brand-link" style="color: var(--text-main); margin-bottom: 6px;">
+            <div class="brand-badge">{{ lucide('compass', 17) }}</div>
+            <div class="brand-text">CareerPilot AI</div>
+          </a>
+          <p style="font-size: 13px; color: var(--text-dim); max-width: 340px;">
+            An AI career assistant for students and freshers: resume checks, career advice, interview practice, and learning roadmaps.
+          </p>
+        </div>
+
+        <div class="footer-links-group">
+          <a href="{{ url_for('main.index') }}">Home</a>
+          <a href="{{ url_for('main.index') }}#how-it-works">How it works</a>
+          <a href="{{ url_for('main.index') }}#features">Features</a>
+          <a href="{{ url_for('main.about') }}">About</a>
+          <a href="{{ url_for('auth.login') }}">Log in</a>
+          <a href="{{ url_for('auth.register') }}">Sign up</a>
+        </div>
+      </div>
+
+      <div class="public-footer-bottom">
+        <span>&copy; {{ current_year }} CareerPilot AI. All rights reserved.</span>
+      </div>
+    </footer>
+  {% endif %}
+
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

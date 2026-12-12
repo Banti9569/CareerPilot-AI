@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Access Denied (403){% endblock %}
+{% block page_title %}Access Denied{% endblock %}
+
+{% block content %}
+<div class="card error-card">
+  <div class="empty-state-icon">{{ lucide('lock', 24) }}</div>
+  <h1>403 - Access Denied</h1>
+  <p>You do not have permission to access this resource.</p>
+  <a href="{{ url_for('dashboard.index') if current_user else url_for('main.index') }}" class="btn btn-primary">
+    Return Home
+  </a>
+</div>
+{% endblock %}

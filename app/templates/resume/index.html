@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Resume Analysis{% endblock %}
+{% block page_title %}Resume Analysis{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="margin-bottom: 4px;">Resume Analysis</h1>
+  <p style="font-size: 14px;">Upload your PDF resume to extract text, review sections, and get improvement suggestions.
+  </p>
+</div>
+
+<!-- Upload Section -->
+<div class="card" style="margin-bottom: 24px;">
+  <form method="POST" action="{{ url_for('resume.index') }}" enctype="multipart/form-data" id="resumeUploadForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="upload-dropzone" id="resumeDropzone">
+      <input type="file" id="resumeFile" name="resume" accept="application/pdf" required>
+      <div class="icon-box icon-box-purple" style="margin: 0 auto 12px;">
+        {{ lucide('upload', 20) }}
+      </div>
+      <h3 style="margin-bottom: 4px;">Choose or Drag &amp; Drop Resume PDF</h3>
+      <p style="font-size: 13px; color: var(--text-dim);">
+        Valid text-based PDF files up to 2 MB.
+      </p>
+      <div id="filePreview"></div>
+    </div>
+
+    <div
+      style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 12px;">
+      <span style="font-size: 12px; color: var(--text-dim); display: inline-flex; align-items: center; gap: 6px;">
+        {{ lucide('shield', 14) }}
+        <span>Validated PDF upload with PyPDF2 text extraction</span>
+      </span>
+      <button type="submit" class="btn btn-primary" id="resumeSubmitBtn">
+        <span>Upload &amp; Analyze Resume</span>
+      </button>
+    </div>
+
+    <div id="uploadLoadingState"
+      style="display: none; margin-top: 16px; padding: 14px; background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--radius-md); text-align: center; font-size: 13px; color: var(--accent-green); font-weight: 500;">
+      Extracting PDF text and analyzing your resume...
+    </div>
+  </form>
+</div>
+
+{% if error_message %}
+<div class="alert alert-error">
+  {{ lucide('alert-circle', 18) }}
+  <div>{{ error_message }}</div>
+</div>
+{% endif %}
+
+{% if extracted_preview and not analysis %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('file-text', 18) }}
+      <span>Extracted PDF Text (Local Extraction Succeeded)</span>
+    </div>
+    {% if deterministic_ats %}
+    <span class="badge badge-blue">Estimated ATS Score: {{ deterministic_ats.total_score }}%</span>
+    {% endif %}
+  </div>
+  <pre
+    style="white-space: pre-wrap; font-family: inherit; font-size: 13px; color: var(--text-muted); background: var(--bg-main); border: 1px solid var(--border); padding: 14px; border-radius: var(--radius-md); max-height: 260px; overflow-y: auto;">{{ extracted_preview }}</pre>
+</div>
+{% endif %}
+
+{% if analysis %}
+<div
+  style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h2 style="margin-bottom: 2px;">Report: {{ analysis.filename }}</h2>
+    <span style="font-size: 12px; color: var(--text-dim);">Analyzed on {{ analysis.created_at }}</span>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <a href="{{ url_for('resume.ats_score', resume_id=analysis.id) }}" class="btn btn-secondary btn-sm">
+      {{ lucide('target', 15) }}
+      <span>View ATS Score</span>
+    </a>
+    <a href="{{ url_for('resume.print_report', resume_id=analysis.id) }}" target="_blank"
+      class="btn btn-outline btn-sm">
+      {{ lucide('printer', 15) }}
+      <span>Print Report</span>
+    </a>
+  </div>
+</div>
+
+<!-- ATS Summary & Suitable Roles -->
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card" style="display: flex; align-items: center; gap: 20px;">
+    <div
+      style="position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+      <svg class="radial-svg" style="width: 112px; height: 112px;" viewBox="0 0 160 160">
+        <circle class="radial-bg" cx="80" cy="80" r="70"></circle>
+        <circle class="radial-progress" cx="80" cy="80" r="70" data-score="{{ analysis.ats_score }}"></circle>
+      </svg>
+      <div class="radial-center-text">
+        <span class="radial-score-num" style="font-size: 1.5rem;">{{ analysis.ats_score }}%</span>
+      </div>
+    </div>
+    <div>
+      <span class="badge badge-amber" style="margin-bottom: 6px;">ATS Score (AI / Automated Estimate)</span>
+      <h3 style="margin-bottom: 4px;">
+        {% if analysis.ats_score >= 80 %}Strong Compatibility{% elif analysis.ats_score >= 60 %}Moderate Compatibility{%
+        else %}Needs Improvement{% endif %}
+      </h3>
+      <p style="font-size: 13px;">
+        Estimated from resume sections, technical keywords, action verbs, and length.
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('briefcase', 18) }}
+        <span>Suitable Job Roles</span>
+      </div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% for role in analysis.job_roles %}
+      <span class="badge badge-blue">{{ role }}</span>
+      {% else %}
+      <span style="font-size: 13px; color: var(--text-dim);">No specific roles listed.</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Skills Found & Missing Skills -->
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('check-circle', 18) }}
+        <span>Skills Found ({{ analysis.skills_found|length }})</span>
+      </div>
+      <span class="badge badge-success">Detected</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% for s in analysis.skills_found %}
+      <span class="badge badge-purple">{{ s }}</span>
+      {% else %}
+      <p style="font-size: 13px; color: var(--text-dim);">No technical keywords detected.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('alert-circle', 18) }}
+        <span>Recommended Skills to Add ({{ analysis.missing_skills|length }})</span>
+      </div>
+      <span class="badge badge-warning">Suggestions</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+      {% for m in analysis.missing_skills %}
+      <span class="badge badge-danger">{{ m }}</span>
+      {% else %}
+      <span class="badge badge-success">Strong skill coverage</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Extracted Information: Education, Experience, Projects -->
+<div class="grid-3" style="margin-bottom: 20px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('graduation-cap', 18) }}
+        <span>Education</span>
+      </div>
+    </div>
+    {% if analysis.education %}
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for edu in analysis.education %}
+      <li>{{ edu }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="font-size: 13px; color: var(--text-dim);">No structured education details extracted.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('briefcase', 18) }}
+        <span>Experience</span>
+      </div>
+    </div>
+    {% if analysis.experience %}
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for exp in analysis.experience %}
+      <li>{{ exp }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="font-size: 13px; color: var(--text-dim);">No work or internship experience detected.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('folder', 18) }}
+        <span>Projects</span>
+      </div>
+    </div>
+    {% if analysis.projects %}
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for prj in analysis.projects %}
+      <li>{{ prj }}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p style="font-size: 13px; color: var(--text-dim);">No project entries extracted.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Strengths, Weaknesses & Improvement Suggestions -->
+<div class="grid-3" style="margin-bottom: 20px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="color: var(--success);">
+        {{ lucide('check-circle', 18) }}
+        <span>Strengths</span>
+      </div>
+    </div>
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for st in analysis.strengths %}
+      <li>{{ st }}</li>
+      {% else %}
+      <li>No strengths returned.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="color: var(--danger);">
+        {{ lucide('alert-circle', 18) }}
+        <span>Areas to Improve</span>
+      </div>
+    </div>
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for wk in analysis.weaknesses %}
+      <li>{{ wk }}</li>
+      {% else %}
+      <li>No specific weaknesses flagged.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title" style="color: var(--accent-green);">
+        {{ lucide('info', 18) }}
+        <span>Improvement Suggestions</span>
+      </div>
+    </div>
+    <ul
+      style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+      {% for sg in analysis.suggestions %}
+      <li>{{ sg }}</li>
+      {% else %}
+      <li>No additional suggestions.</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<!-- Extracted Raw PDF Text -->
+{% if analysis.extracted_text %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('file-text', 18) }}
+      <span>Extracted PDF Text</span>
+    </div>
+    <span class="badge badge-neutral">PyPDF2 Output</span>
+  </div>
+  <pre
+    style="white-space: pre-wrap; font-family: inherit; font-size: 13px; color: var(--text-muted); background: var(--bg-main); border: 1px solid var(--border); padding: 14px; border-radius: var(--radius-md); max-height: 240px; overflow-y: auto;">{{ analysis.extracted_text }}</pre>
+</div>
+{% endif %}
+{% elif not extracted_preview and not error_message %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="empty-state">
+    <div class="empty-state-icon">{{ lucide('file-text', 22) }}</div>
+    <h3>No resume analyzed yet</h3>
+    <p>Upload a PDF resume above (up to 2 MB) to see your AI estimate score, missing keywords, and improvement fixes.
+    </p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Past Resume History -->
+{% if history %}
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('folder', 18) }}
+      <span>Previous Resume Uploads</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px;">
+    {% for item in history %}
+    <div
+      style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px;">
+      <div>
+        <strong style="font-size: 14px;">{{ item.filename }}</strong>
+        <span style="font-size: 12px; color: var(--text-dim); margin-left: 8px;">{{ item.created_at }}</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span
+          class="badge {% if item.ats_score >= 80 %}badge-success{% elif item.ats_score >= 60 %}badge-warning{% else %}badge-danger{% endif %}">
+          Score: {{ item.ats_score }}%
+        </span>
+        <a href="{{ url_for('resume.view_report', resume_id=item.id) }}" class="btn btn-outline btn-sm">View Report</a>
+        <a href="{{ url_for('resume.ats_score', resume_id=item.id) }}" class="btn btn-secondary btn-sm">ATS Score</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

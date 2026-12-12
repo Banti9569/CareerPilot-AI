@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}About{% endblock %}
+
+{% block content %}
+<div style="max-width: 920px; margin: 0 auto; padding: 48px 24px; width: 100%;">
+  <div style="margin-bottom: 32px;">
+    <span class="badge badge-purple" style="margin-bottom: 12px;">B.Tech Final Year Project</span>
+    <h1 style="margin-bottom: 10px;">About CareerPilot AI</h1>
+    <p style="font-size: 15px;">
+      CareerPilot AI is a student-focused career assistance web application built with Python Flask, SQLite, PyPDF2, and the Google Gemini API.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom: 20px;">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('graduation-cap', 18) }}
+        <span>Core Capabilities</span>
+      </div>
+    </div>
+    <ul style="padding-left: 20px; font-size: 14px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+      <li>PDF resume extraction and structured review of skills, education, experience, and projects.</li>
+      <li>Deterministic ATS compatibility scoring with clear section and keyword explanations.</li>
+      <li>Personalized career guidance tailored to student background and target roles.</li>
+      <li>Technical and HR interview question practice with sample answers and preparation tips.</li>
+      <li>Persistent learning roadmaps organized by stages, topics, skills, and projects.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('award', 18) }}
+        <span>Technology Stack</span>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div style="padding: 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md);">
+        <strong style="display: block; margin-bottom: 4px; font-size: 14px;">Backend</strong>
+        <span style="font-size: 13px; color: var(--text-muted);">Python 3, Flask, Werkzeug Security</span>
+      </div>
+      <div style="padding: 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md);">
+        <strong style="display: block; margin-bottom: 4px; font-size: 14px;">Database & PDF</strong>
+        <span style="font-size: 13px; color: var(--text-muted);">SQLite3 &amp; PyPDF2</span>
+      </div>
+      <div style="padding: 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md);">
+        <strong style="display: block; margin-bottom: 4px; font-size: 14px;">AI Integration</strong>
+        <span style="font-size: 13px; color: var(--text-muted);">Google Gemini API (google-genai)</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

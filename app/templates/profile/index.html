@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Profile{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 style="margin-bottom: 4px;">Profile &amp; Account Settings</h1>
+    <p style="font-size: 14px;">Manage your student details, career preferences, and account security.</p>
+  </div>
+  {% if profile_completed %}
+    <span class="badge badge-success">Profile Completed</span>
+  {% else %}
+    <span class="badge badge-warning">Complete degree, skills, and target role</span>
+  {% endif %}
+</div>
+
+<div class="grid-2" style="margin-bottom: 24px;">
+  <!-- Student Profile Form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('user', 18) }}
+        <span>Student Profile</span>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('profile.update_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name</label>
+        <input type="text" id="name" name="name" class="form-control" value="{{ user['name'] if user else '' }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" class="form-control" value="{{ user['email'] if user else '' }}" disabled style="background-color: var(--bg-subtle); cursor: not-allowed;">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="degree">Degree / Branch</label>
+        <input type="text" id="degree" name="degree" class="form-control" placeholder="e.g. B.Tech CSE (Final Year)" value="{{ user['degree'] or '' }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="skills">Key Skills</label>
+        <input type="text" id="skills" name="skills" class="form-control" placeholder="e.g. Python, Flask, SQL, JavaScript" value="{{ user['skills'] or '' }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="target_role">Target Role</label>
+        <input type="text" id="target_role" name="target_role" class="form-control" placeholder="e.g. Backend Software Engineer" value="{{ user['target_role'] or '' }}">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="bio">Short Summary (Optional)</label>
+        <textarea id="bio" name="bio" class="form-control" rows="3" placeholder="Brief overview of your interests and goals...">{{ user['bio'] or '' }}</textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Security & Password Form -->
+  <div class="card" style="align-self: start;">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('lock', 18) }}
+        <span>Change Password</span>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('profile.update_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label class="form-label" for="current_password">Current Password</label>
+        <div style="position: relative;" class="password-input-group">
+          <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password" placeholder="Enter current password" style="padding-right: 58px;" required>
+          <button type="button" class="password-toggle-btn" aria-label="Show current password">Show</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password</label>
+        <div style="position: relative;" class="password-input-group">
+          <input type="password" id="new_password" name="new_password" class="form-control" autocomplete="new-password" minlength="8" placeholder="Enter new password" style="padding-right: 58px;" required>
+          <button type="button" class="password-toggle-btn" aria-label="Show new password">Show</button>
+        </div>
+        <small class="field-hint">At least 8 characters.</small>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <div style="position: relative;" class="password-input-group">
+          <input type="password" id="confirm_password" name="confirm_password" class="form-control" autocomplete="new-password" minlength="8" placeholder="Re-enter new password" style="padding-right: 58px;" required>
+          <button type="button" class="password-toggle-btn" aria-label="Show confirm password">Show</button>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button type="submit" class="btn btn-secondary">Update Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Danger Zone -->
+<div class="card" style="border-color: var(--danger-border); background-color: var(--danger-bg);">
+  <div class="card-header">
+    <div class="card-title" style="color: var(--danger);">
+      {{ lucide('alert-circle', 18) }}
+      <span>Delete Account</span>
+    </div>
+  </div>
+  <p style="font-size: 13px; margin-bottom: 14px; color: #7F1D1D;">
+    Permanently delete your account and all saved resumes, interview sessions, career consultations, and learning roadmaps.
+  </p>
+  <form method="POST" action="{{ url_for('profile.delete_account') }}" onsubmit="return confirm('Are you sure you want to permanently delete your account?');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <input type="text" name="confirm_text" placeholder="Type DELETE to confirm" class="form-control" style="max-width: 240px;" required>
+      <button type="submit" class="btn btn-danger btn-sm">Delete Account</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

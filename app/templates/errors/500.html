@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Server Error (500){% endblock %}
+{% block page_title %}Server Error{% endblock %}
+
+{% block content %}
+<div class="card error-card">
+  <div class="empty-state-icon">{{ lucide('alert-circle', 24) }}</div>
+  <h1>500 - Internal Server Error</h1>
+  <p>Something went wrong on our end. Please try again in a moment.</p>
+  <a href="{{ url_for('dashboard.index') if current_user else url_for('main.index') }}" class="btn btn-primary">
+    Return Home
+  </a>
+</div>
+{% endblock %}

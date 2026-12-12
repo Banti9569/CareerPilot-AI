@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Learning Roadmap{% endblock %}
+{% block page_title %}Learning Roadmap{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 style="margin-bottom: 4px;">Learning Roadmap</h1>
+    <p style="font-size: 14px;">Select a target role to generate a staged learning plan with topics, skills, and practical projects.</p>
+  </div>
+  {% if roadmap %}
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 13px; color: var(--text-dim);">Completion:</span>
+      <span class="badge badge-success" id="roadmapProgressPercent">{{ progress }}%</span>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Generator Form -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('map', 18) }}
+      <span>Create Learning Roadmap</span>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('roadmap.index') }}" class="ai-loading-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label" for="career">Target Role</label>
+        <input type="text" id="career" name="career" class="form-control" placeholder="e.g. Full-Stack Python Developer" value="{{ roadmap.target_career if roadmap else '' }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="level">Current Level</label>
+        <select id="level" name="level" class="form-select">
+          <option value="Beginner" {% if roadmap and roadmap.level == 'Beginner' %}selected{% endif %}>Beginner</option>
+          <option value="Intermediate" {% if roadmap and roadmap.level == 'Intermediate' %}selected{% endif %}>Intermediate</option>
+          <option value="Advanced" {% if roadmap and roadmap.level == 'Advanced' %}selected{% endif %}>Advanced</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="hours">Daily Study Hours</label>
+        <select id="hours" name="hours" class="form-select">
+          <option value="1" {% if roadmap and roadmap.hours == 1 %}selected{% endif %}>1 Hour / Day</option>
+          <option value="2" {% if not roadmap or roadmap.hours == 2 %}selected{% endif %}>2 Hours / Day</option>
+          <option value="4" {% if roadmap and roadmap.hours == 4 %}selected{% endif %}>4 Hours / Day</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary" data-loading-text="Building learning roadmap...">
+        <span>Generate Roadmap</span>
+        {{ lucide('arrow-right', 16) }}
+      </button>
+    </div>
+
+    <div class="ai-loading-status" style="display: none; margin-top: 14px; padding: 12px; background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--radius-md); text-align: center; font-size: 13px; font-weight: 500;">
+      Generating your step-by-step learning roadmap with Gemini AI...
+    </div>
+  </form>
+</div>
+
+{% if error_message %}
+  <div class="alert alert-error">
+    {{ lucide('alert-circle', 18) }}
+    <div>{{ error_message }}</div>
+  </div>
+{% endif %}
+
+{% if roadmap %}
+  <div class="card" style="margin-bottom: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+      <div>
+        <h2 style="margin-bottom: 2px;">{{ roadmap.target_career }}</h2>
+        <span style="font-size: 13px; color: var(--text-dim);">
+          {{ roadmap.level }} &bull; {{ roadmap.hours }} hour{{ 's' if roadmap.hours != 1 else '' }}/day
+        </span>
+      </div>
+      <span class="badge badge-purple">Saved in SQLite</span>
+    </div>
+
+    <div class="progress-bar-container" style="margin-bottom: 14px;">
+      <div class="progress-bar-fill" id="roadmapProgressBar" style="width: {{ progress }}%;"></div>
+    </div>
+
+    {% if roadmap.skills %}
+      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+        {% for sk in roadmap.skills %}
+          <span class="badge badge-purple">{{ sk }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Stages Timeline -->
+  <div class="card" style="margin-bottom: 20px;">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('book-open', 18) }}
+        <span>Learning Stages</span>
+      </div>
+      <span style="font-size: 12px; color: var(--text-dim);">Check off stages as you complete them</span>
+    </div>
+
+    <div class="timeline-container">
+      {% for step in roadmap.timeline %}
+        {% set step_idx = loop.index0 %}
+        {% set is_done = step_idx in roadmap.completed_steps %}
+        <div class="timeline-step {% if is_done %}completed{% endif %}">
+          <div class="timeline-marker">{{ loop.index }}</div>
+          <div class="timeline-card">
+            <label style="display: flex; align-items: flex-start; gap: 12px; cursor: pointer;">
+              <input type="checkbox" class="roadmap-step-check" data-roadmap="{{ roadmap.id }}" data-step="{{ step_idx }}" {% if is_done %}checked{% endif %} style="margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent-green);">
+              <div style="flex: 1;">
+                {% if step is mapping %}
+                  <h4 style="margin-bottom: 8px;">{{ step.stage or ('Stage ' ~ loop.index) }}</h4>
+                  {% if step.topics %}
+                    <div style="margin-bottom: 8px;">
+                      <span style="font-size: 12px; font-weight: 600; color: var(--text-dim); display: block; margin-bottom: 4px;">Topics</span>
+                      <ul style="padding-left: 18px; font-size: 13px; color: var(--text-muted);">
+                        {% for topic in step.topics %}
+                          <li>{{ topic }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  {% endif %}
+                  {% if step.skills %}
+                    <div style="margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 6px;">
+                      {% for s in step.skills %}
+                        <span class="badge badge-blue">{{ s }}</span>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+                  {% if step.project %}
+                    <div style="padding: 8px 12px; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-sm); font-size: 13px; color: #065F46;">
+                      <strong>Practical Project:</strong> {{ step.project }}
+                    </div>
+                  {% endif %}
+                {% else %}
+                  <h4 style="margin-bottom: 4px;">Stage {{ loop.index }}</h4>
+                  <p style="font-size: 13px; margin: 0;">{{ step }}</p>
+                {% endif %}
+              </div>
+            </label>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Resources & Final Advice -->
+  {% if roadmap.resources %}
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            {{ lucide('book-open', 18) }}
+            <span>Recommended Resources</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+          {% for vid in roadmap.resources.get('youtube', []) %}
+            <div style="padding: 8px 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-sm);">Video: {{ vid }}</div>
+          {% endfor %}
+          {% for site in roadmap.resources.get('websites', []) %}
+            <div style="padding: 8px 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-sm);">Docs: {{ site }}</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            {{ lucide('target', 18) }}
+            <span>Practice Platforms</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+          {% for p in roadmap.resources.get('practice', []) %}
+            <div style="padding: 8px 12px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-sm);">{{ p }}</div>
+          {% endfor %}
+          {% for prj in roadmap.resources.get('projects', []) %}
+            <div style="padding: 8px 12px; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-sm); color: #065F46;">Project: {{ prj }}</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+  {% if roadmap.final_advice %}
+    <div class="card" style="border-left: 4px solid var(--accent-green); margin-bottom: 24px;">
+      <strong style="display: block; margin-bottom: 6px; font-size: 14px;">Study Advice</strong>
+      <p style="font-size: 13px; margin: 0;">{{ roadmap.final_advice }}</p>
+    </div>
+  {% endif %}
+{% elif not error_message %}
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="empty-state">
+      <div class="empty-state-icon">{{ lucide('map', 22) }}</div>
+      <h3>No learning roadmap yet</h3>
+      <p>Enter a target role above to generate a step-by-step learning plan saved to your account.</p>
+    </div>
+  </div>
+{% endif %}
+
+{% if past_roadmaps %}
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('folder', 18) }}
+        <span>Saved Roadmaps</span>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for item in past_roadmaps %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="font-size: 14px;">{{ item.target_career }}</strong>
+            <span class="badge badge-neutral" style="margin-left: 8px;">{{ item.level }}</span>
+            <span style="font-size: 12px; color: var(--text-dim); margin-left: 8px;">{{ item.created_at }}</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="badge badge-success">{{ item.completed_steps|length }}/{{ item.timeline|length }} Stages</span>
+            <a href="{{ url_for('roadmap.view_roadmap', roadmap_id=item.id) }}" class="btn btn-outline btn-sm">Open</a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

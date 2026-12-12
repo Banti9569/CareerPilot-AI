@@ -1,1 +1,7 @@
-Flaskgoogle-genaipython-dotenvPyPDF2Markdowngunicorn
+Flask>=3.0.0
+google-genai>=1.0.0
+python-dotenv>=1.0.0
+PyPDF2>=3.0.0
+pytest>=8.0.0
+gunicorn>=23.0.0
+

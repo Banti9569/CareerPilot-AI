@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Career Advice{% endblock %}
+{% block page_title %}Career Advice{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+  <h1 style="margin-bottom: 4px;">Career Advice</h1>
+  <p style="font-size: 14px;">Share your education, skills, interests, and goals to receive personalized career guidance.</p>
+</div>
+
+<!-- Career Guidance Form -->
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <div class="card-title">
+      {{ lucide('compass', 18) }}
+      <span>Student Profile Details</span>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('career.index') }}" class="ai-loading-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="name">Your Name</label>
+        <input type="text" id="name" name="name" class="form-control" value="{{ form_defaults.name }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="degree">Education / Degree</label>
+        <input type="text" id="degree" name="degree" class="form-control" placeholder="e.g. B.Tech Computer Science, Final Year" value="{{ form_defaults.degree }}" required>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="skills">Current Skills</label>
+        <input type="text" id="skills" name="skills" class="form-control" placeholder="e.g. Python, Flask, SQL, HTML, CSS" value="{{ form_defaults.skills }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="interests">Interests</label>
+        <input type="text" id="interests" name="interests" class="form-control" placeholder="e.g. Backend Development, AI, Cloud Computing" value="{{ form_defaults.interests }}" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="goal">Career Goal</label>
+      <input type="text" id="goal" name="goal" class="form-control" placeholder="e.g. Become a Software Engineer at a product company" value="{{ form_defaults.goal }}" required>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="submit" class="btn btn-primary" data-loading-text="Generating career advice...">
+        <span>Get Career Guidance</span>
+        {{ lucide('arrow-right', 16) }}
+      </button>
+    </div>
+
+    <div class="ai-loading-status" style="display: none; margin-top: 14px; padding: 12px; background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--radius-md); text-align: center; font-size: 13px; font-weight: 500;">
+      Generating personalized career advice with Gemini AI...
+    </div>
+  </form>
+</div>
+
+{% if error_message %}
+  <div class="alert alert-error">
+    {{ lucide('alert-circle', 18) }}
+    <div>{{ error_message }}</div>
+  </div>
+{% endif %}
+
+{% if career_data %}
+  <div style="margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+    <h2>Recommended Path: {{ career_data.career_path }}</h2>
+    {% if career_data.expected_salary %}
+      <span class="badge badge-success">Expected Salary: {{ career_data.expected_salary }}</span>
+    {% endif %}
+  </div>
+
+  <div class="grid-2" style="margin-bottom: 20px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('briefcase', 18) }}
+          <span>Recommended Job Roles</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% for r in career_data.job_roles %}
+          <span class="badge badge-blue" style="padding: 6px 12px;">{{ r }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('book-open', 18) }}
+          <span>Skills to Learn Next</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% for sk in career_data.skills_to_learn %}
+          <span class="badge badge-purple" style="padding: 6px 12px;">{{ sk }}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if career_data.roadmap %}
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('map', 18) }}
+          <span>Suggested Action Plan</span>
+        </div>
+      </div>
+      <div class="timeline-container">
+        {% for step in career_data.roadmap %}
+          <div class="timeline-step">
+            <div class="timeline-marker">{{ loop.index }}</div>
+            <div class="timeline-card">
+              <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ step }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  {% if career_data.final_advice %}
+    <div class="card" style="border-left: 4px solid var(--accent-green); margin-bottom: 24px;">
+      <div class="card-title" style="margin-bottom: 8px;">
+        {{ lucide('info', 18) }}
+        <span>Advisor Summary</span>
+      </div>
+      <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ career_data.final_advice }}</p>
+    </div>
+  {% endif %}
+{% elif not error_message %}
+  <div class="card" style="margin-bottom: 24px;">
+    <div class="empty-state">
+      <div class="empty-state-icon">{{ lucide('compass', 22) }}</div>
+      <h3>No career advice saved yet</h3>
+      <p>Fill out your education, skills, interests, and career goal above to get suggested roles.</p>
+    </div>
+  </div>
+{% endif %}
+
+{% if history %}
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('folder', 18) }}
+        <span>Past Career Consultations</span>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {% for c in history %}
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px;">
+          <div>
+            <strong style="font-size: 14px;">{{ c.career_path or 'Career Guidance' }}</strong>
+            {% if c.goal %}
+              <span style="font-size: 12px; color: var(--text-dim); margin-left: 8px;">Goal: {{ c.goal }}</span>
+            {% endif %}
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            {% if c.expected_salary %}
+              <span class="badge badge-blue">{{ c.expected_salary }}</span>
+            {% endif %}
+            <span style="font-size: 12px; color: var(--text-dim);">{{ c.created_at }}</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

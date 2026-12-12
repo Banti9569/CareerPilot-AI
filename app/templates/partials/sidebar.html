@@ -1,0 +1,61 @@
+{% from "partials/icons.html" import lucide %}
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+<aside class="sidebar" id="sidebar" aria-label="Sidebar Navigation">
+  <div class="sidebar-header">
+    <a href="{{ url_for('dashboard.index') }}" class="brand-link">
+      <div class="brand-badge">
+        {{ lucide('compass', 18) }}
+      </div>
+      <div class="brand-text">CareerPilot AI</div>
+    </a>
+    <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close menu">
+      {{ lucide('arrow-right', 16) }}
+    </button>
+  </div>
+
+  <nav class="sidebar-nav" aria-label="Main Navigation">
+    <a href="{{ url_for('dashboard.index') }}" class="nav-link {{ 'active' if request.blueprint == 'dashboard' else '' }}">
+      {{ lucide('layout-dashboard', 18) }}
+      <span>Dashboard</span>
+    </a>
+
+    <a href="{{ url_for('resume.index') }}" class="nav-link {{ 'active' if request.blueprint == 'resume' else '' }}">
+      {{ lucide('file-text', 18) }}
+      <span>Resume</span>
+    </a>
+
+    <a href="{{ url_for('career.index') }}" class="nav-link {{ 'active' if request.blueprint == 'career' else '' }}">
+      {{ lucide('compass', 18) }}
+      <span>Career</span>
+    </a>
+
+    <a href="{{ url_for('interview.index') }}" class="nav-link {{ 'active' if request.blueprint == 'interview' else '' }}">
+      {{ lucide('message-square', 18) }}
+      <span>Interview</span>
+    </a>
+
+    <a href="{{ url_for('roadmap.index') }}" class="nav-link {{ 'active' if request.blueprint == 'roadmap' else '' }}">
+      {{ lucide('map', 18) }}
+      <span>Learning</span>
+    </a>
+
+    <a href="{{ url_for('profile.index') }}" class="nav-link {{ 'active' if request.blueprint == 'profile' else '' }}">
+      {{ lucide('user', 18) }}
+      <span>Profile</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-user-chip">
+      <div class="avatar-circle" aria-hidden="true">{{ (session.get('user_name') or 'U')[0]|upper }}</div>
+      <div style="min-width: 0;">
+        <strong style="display: block; font-size: 13px; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ session.get('user_name') or 'Student' }}</strong>
+        <small style="display: block; font-size: 11px; color: var(--sidebar-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ session.get('user_email') or '' }}</small>
+      </div>
+    </div>
+    <a href="{{ url_for('auth.logout') }}" class="nav-link logout-link">
+      {{ lucide('log-out', 18) }}
+      <span>Log out</span>
+    </a>
+  </div>
+</aside>

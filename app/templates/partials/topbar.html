@@ -1,0 +1,9 @@
+{% from "partials/icons.html" import lucide %}
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="mobile-toggle-btn" id="mobileToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+      {{ lucide('menu', 18) }}
+    </button>
+    <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+  </div>
+</header>

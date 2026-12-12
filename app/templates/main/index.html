@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="site-container hero-grid">
+    <div class="hero-inner">
+      <h1 class="hero-title">
+        Build Your Career. One Step at a Time.
+      </h1>
+      <p class="hero-description">
+        A straightforward career assistant for students and freshers. Check your PDF resume, get practical career advice, practice interview questions, and follow a step-by-step learning roadmap.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('resume.index') }}" class="btn btn-primary">
+          <span>Check my resume</span>
+          {{ lucide('arrow-right', 16) }}
+        </a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-outline">
+          <span>Sign up free</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Example Report Card (Clearly Labelled "Example") -->
+    <div class="card example-report-card">
+      <div class="card-header" style="border-bottom: 1px solid var(--border); padding-bottom: 12px;">
+        <div>
+          <strong style="font-size: 15px; display: block;">Resume Check Preview</strong>
+          <span style="font-size: 12px; color: var(--text-dim);">ATS-style estimate &amp; section checks</span>
+        </div>
+        <span class="badge badge-amber">Example</span>
+      </div>
+
+      <div style="background-color: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px;">
+          <span style="font-weight: 600;">Estimated ATS Score</span>
+          <strong style="color: var(--accent-green);">78% (Estimate)</strong>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" style="width: 78%;"></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <span style="font-size: 12px; font-weight: 600; color: var(--text-dim); display: block; margin-bottom: 6px;">Missing Keywords</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <span class="badge badge-neutral">Docker</span>
+          <span class="badge badge-neutral">Unit Testing</span>
+          <span class="badge badge-neutral">REST API</span>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 12px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: var(--success);">{{ lucide('check-circle', 15) }}</span>
+          <span>Sections checked: Education, Skills, Projects</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="color: var(--warning);">{{ lucide('alert-circle', 15) }}</span>
+          <span>Suggestion: Add measurable numbers to project bullets</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works (3 Steps) -->
+<section id="how-it-works" class="home-section home-section-white">
+  <div class="site-container">
+    <div class="section-heading">
+      <h2>How it works</h2>
+      <p>Three simple steps from uploading your resume to preparing for interviews.</p>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <div class="step-num">01</div>
+        <h3 style="margin-bottom: 6px;">Sign up &amp; upload your resume</h3>
+        <p style="font-size: 14px;">
+          Create an account and upload a PDF resume (up to 2 MB) to extract your text, sections, and technical skills.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="step-num">02</div>
+        <h3 style="margin-bottom: 6px;">Review gaps &amp; plan your skills</h3>
+        <p style="font-size: 14px;">
+          Check your ATS estimate breakdown, explore career roles matching your interests, and generate a staged roadmap.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="step-num">03</div>
+        <h3 style="margin-bottom: 6px;">Practice for your interview</h3>
+        <p style="font-size: 14px;">
+          Practice technical and HR interview questions with sample answers and track your progress on the dashboard.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 Feature Cards -->
+<section id="features" class="home-section">
+  <div class="site-container">
+    <div class="section-heading">
+      <h2>Everything You Need to Move Forward</h2>
+      <p>Four focused tools built for students and freshers.</p>
+    </div>
+
+    <div class="feature-grid">
+      <div class="card card-interactive">
+        <div>
+          <div class="icon-box" style="margin-bottom: 14px;">
+            {{ lucide('file-text', 20) }}
+          </div>
+          <h3 style="margin-bottom: 6px;">Resume Check</h3>
+          <p style="font-size: 14px;">
+            Upload your PDF resume to view an ATS-style estimate score, missing keywords, and specific fixes.
+          </p>
+        </div>
+      </div>
+
+      <div class="card card-interactive">
+        <div>
+          <div class="icon-box icon-box-amber" style="margin-bottom: 14px;">
+            {{ lucide('compass', 20) }}
+          </div>
+          <h3 style="margin-bottom: 6px;">Career Advice</h3>
+          <p style="font-size: 14px;">
+            Enter your skills and interests to get suggested job roles and practical next steps.
+          </p>
+        </div>
+      </div>
+
+      <div class="card card-interactive">
+        <div>
+          <div class="icon-box" style="margin-bottom: 14px;">
+            {{ lucide('message-square', 20) }}
+          </div>
+          <h3 style="margin-bottom: 6px;">Interview Practice</h3>
+          <p style="font-size: 14px;">
+            Enter a target job role to generate technical and HR questions with sample answers and preparation tips.
+          </p>
+        </div>
+      </div>
+
+      <div class="card card-interactive">
+        <div>
+          <div class="icon-box icon-box-amber" style="margin-bottom: 14px;">
+            {{ lucide('map', 20) }}
+          </div>
+          <h3 style="margin-bottom: 6px;">Learning Roadmap</h3>
+          <p style="font-size: 14px;">
+            Select a target role and follow a step-by-step learning plan saved to your SQLite account.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Final Sign-up Banner -->
+<section class="home-cta-section">
+  <div class="site-container">
+    <div class="cta-banner">
+      <h2>Ready to organize your career prep?</h2>
+      <p>Create a free student account to check your resume and save your interview and learning progress.</p>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+        <span>Sign up</span>
+        {{ lucide('arrow-right', 16) }}
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

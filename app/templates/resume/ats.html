@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}ATS Score{% endblock %}
+{% block page_title %}ATS Score{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
+  <div>
+    <h1 style="margin-bottom: 4px;">ATS Compatibility Score <span class="badge badge-amber" style="vertical-align: middle; margin-left: 6px;">AI / Automated Estimate</span></h1>
+    <p style="font-size: 14px;">Estimated evaluation of resume sections, keywords, measurable impact, and length.</p>
+  </div>
+  {% if report %}
+    <div style="display: flex; gap: 10px;">
+      <a href="{{ url_for('resume.print_report', resume_id=report.id) }}" target="_blank" class="btn btn-outline btn-sm">
+        {{ lucide('printer', 15) }}
+        <span>Print Summary</span>
+      </a>
+      <a href="{{ url_for('resume.index') }}" class="btn btn-primary btn-sm">
+        {{ lucide('upload', 15) }}
+        <span>Upload New Resume</span>
+      </a>
+    </div>
+  {% endif %}
+</div>
+
+{% if not report %}
+  <div class="card">
+    <div class="empty-state">
+      <div class="empty-state-icon">{{ lucide('target', 22) }}</div>
+      <h3>No Resume Scanned Yet</h3>
+      <p>Upload your PDF resume first to calculate an ATS compatibility score.</p>
+      <a href="{{ url_for('resume.index') }}" class="btn btn-primary">Upload Resume</a>
+    </div>
+  </div>
+{% else %}
+  <!-- Score Summary & Transparent Breakdown -->
+  <div class="grid-2" style="margin-bottom: 20px;">
+    <div class="card" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px 24px;">
+      <div style="position: relative; width: 170px; height: 170px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px;">
+        <svg class="radial-svg" style="width: 170px; height: 170px;" viewBox="0 0 160 160">
+          <circle class="radial-bg" cx="80" cy="80" r="70"></circle>
+          <circle class="radial-progress" cx="80" cy="80" r="70" data-score="{{ report.ats_score }}"></circle>
+        </svg>
+        <div class="radial-center-text">
+          <span class="radial-score-num" style="font-size: 2.3rem; color: {% if report.ats_score >= 80 %}var(--success){% elif report.ats_score >= 60 %}var(--warning){% else %}var(--danger){% endif %};">
+            {{ report.ats_score }}%
+          </span>
+          <div class="radial-score-label">ATS Score</div>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom: 6px;">
+        {% if report.ats_score >= 80 %}
+          Strong ATS Compatibility
+        {% elif report.ats_score >= 60 %}
+          Moderate ATS Compatibility
+        {% else %}
+          Needs ATS Improvements
+        {% endif %}
+      </h3>
+      <p style="font-size: 13px;">
+        Resume: <strong>{{ report.filename }}</strong>
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('bar-chart', 18) }}
+          <span>Why This Score Was Assigned</span>
+        </div>
+      </div>
+
+      {% if breakdown and breakdown.explanations %}
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          {% for item in breakdown.explanations %}
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+                <strong>{{ item.category }}</strong>
+                <span style="color: var(--accent-green); font-weight: 600;">{{ item.score }} / {{ item.max }}</span>
+              </div>
+              <div class="progress-bar-container" style="margin-bottom: 4px;">
+                <div class="progress-bar-fill" style="width: {{ ((item.score / item.max) * 100)|int }}%;"></div>
+              </div>
+              <p style="font-size: 12px; color: var(--text-dim);">{{ item.detail }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="font-size: 13px;">Score calculated from keyword density and section completeness.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if breakdown and breakdown.sections %}
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('file-text', 18) }}
+          <span>Important Resume Sections Check</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+        {% for sec_name, found in breakdown.sections.items() %}
+          <span class="badge {% if found %}badge-success{% else %}badge-danger{% endif %}" style="padding: 6px 12px;">
+            {% if found %}
+              {{ lucide('check', 13) }}
+            {% else %}
+              {{ lucide('alert-circle', 13) }}
+            {% endif %}
+            <span>{{ sec_name }}</span>
+          </span>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Keywords Found & Missing -->
+  <div class="grid-2" style="margin-bottom: 20px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('check-circle', 18) }}
+          <span>Matched Keywords ({{ report.skills_found|length }})</span>
+        </div>
+        <span class="badge badge-success">Found</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% for s in report.skills_found %}
+          <span class="badge badge-purple">{{ s }}</span>
+        {% else %}
+          <p style="font-size: 13px; color: var(--text-dim);">No standard keywords detected.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          {{ lucide('alert-circle', 18) }}
+          <span>Missing Keywords ({{ report.missing_skills|length }})</span>
+        </div>
+        <span class="badge badge-warning">Consider Adding</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        {% for m in report.missing_skills %}
+          <span class="badge badge-danger">{{ m }}</span>
+        {% else %}
+          <span class="badge badge-success">All core keywords matched</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Improvement Suggestions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('info', 18) }}
+        <span>Suggestions for Improvement</span>
+      </div>
+    </div>
+    <ul style="padding-left: 20px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
+      {% for s in report.suggestions %}
+        <li>{{ s }}</li>
+      {% else %}
+        <li>Tailor your resume keywords to match each target job description.</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+{% endblock %}

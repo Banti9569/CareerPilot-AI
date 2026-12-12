@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% from "partials/icons.html" import lucide %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Welcome + Primary CTA -->
+<div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px;">
+  <div>
+    <h1 style="margin-bottom: 4px;">Welcome back, {{ user_name }}</h1>
+    <p style="font-size: 14px;">Your real career progress from saved records.</p>
+  </div>
+  <a href="{{ url_for('resume.index') }}" class="btn btn-primary btn-sm">
+    {{ lucide('upload', 15) }}
+    <span>Upload new resume</span>
+  </a>
+</div>
+
+<!-- Top 3 Summary Cards: Latest Resume Score, Interview Count, Roadmap Progress -->
+<div class="grid-3" style="margin-bottom: 20px;">
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 13px; font-weight: 600; color: var(--text-dim);">Latest Resume Score</span>
+      <span class="badge badge-amber">Estimate</span>
+    </div>
+    {% if ats_score is not none %}
+      <div style="font-size: 1.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">{{ ats_score }}%</div>
+      <p style="font-size: 13px;">{{ latest_resume.filename }}</p>
+    {% else %}
+      <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-dim); margin-bottom: 4px;">No resume yet</div>
+      <p style="font-size: 13px;">Upload a PDF resume to see your score.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 13px; font-weight: 600; color: var(--text-dim);">Interview Count</span>
+      {{ lucide('message-square', 17) }}
+    </div>
+    {% if total_interviews > 0 %}
+      <div style="font-size: 1.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">{{ total_interviews }}</div>
+      <p style="font-size: 13px;">{{ practiced_questions_count }} question{{ 's' if practiced_questions_count != 1 else '' }} practiced</p>
+    {% else %}
+      <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-dim); margin-bottom: 4px;">0 sessions</div>
+      <p style="font-size: 13px;">Start an interview practice session anytime.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <span style="font-size: 13px; font-weight: 600; color: var(--text-dim);">Roadmap Progress</span>
+      {{ lucide('map', 17) }}
+    </div>
+    {% if latest_roadmap %}
+      <div style="font-size: 1.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 4px;">{{ roadmap_progress }}%</div>
+      <p style="font-size: 13px;">{{ latest_roadmap.target_career }} ({{ roadmap_done_steps }}/{{ roadmap_total_steps }} stages)</p>
+    {% else %}
+      <div style="font-size: 1.2rem; font-weight: 600; color: var(--text-dim); margin-bottom: 4px;">No roadmap yet</div>
+      <p style="font-size: 13px;">Create a learning roadmap for your target role.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Row 2: Latest Resume Details + Score Breakdown -->
+<div class="grid-2" style="margin-bottom: 20px;">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('target', 18) }}
+        <span>Latest Resume Overview</span>
+      </div>
+      {% if latest_resume %}
+        <span class="badge badge-amber">AI / Automated Estimate</span>
+      {% endif %}
+    </div>
+
+    {% if latest_resume %}
+      <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap;">
+        <div style="position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <svg class="radial-svg" style="width: 120px; height: 120px;" viewBox="0 0 160 160">
+            <circle class="radial-bg" cx="80" cy="80" r="70"></circle>
+            <circle class="radial-progress" cx="80" cy="80" r="70" data-score="{{ ats_score }}"></circle>
+          </svg>
+          <div class="radial-center-text">
+            <span class="radial-score-num" style="font-size: 1.6rem;">{{ ats_score }}%</span>
+          </div>
+        </div>
+        <div style="flex: 1; min-width: 180px;">
+          <h3 style="margin-bottom: 4px;">{{ latest_resume.filename }}</h3>
+          <p style="font-size: 13px; margin-bottom: 12px;">
+            Analyzed on {{ latest_resume.created_at }} &bull; {{ latest_resume.skills_found|length }} skills found
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{{ url_for('resume.view_report', resume_id=latest_resume.id) }}" class="btn btn-outline btn-sm">View Resume Report</a>
+            <a href="{{ url_for('resume.ats_score', resume_id=latest_resume.id) }}" class="btn btn-secondary btn-sm">Full Breakdown</a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ lucide('file-text', 22) }}</div>
+        <h4>No resume uploaded yet</h4>
+        <p>Upload a PDF resume (up to 2 MB) to see your estimated ATS score and suggestions.</p>
+        <a href="{{ url_for('resume.index') }}" class="btn btn-primary btn-sm">Upload new resume</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('bar-chart', 18) }}
+        <span>Score Breakdown</span>
+      </div>
+    </div>
+
+    {% if score_breakdown and score_breakdown.explanations %}
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        {% for item in score_breakdown.explanations %}
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+              <strong>{{ item.category }}</strong>
+              <span style="font-weight: 600;">{{ item.score }} / {{ item.max }}</span>
+            </div>
+            <div class="progress-bar-container" style="margin-bottom: 4px;">
+              <div class="progress-bar-fill" style="width: {{ ((item.score / item.max) * 100)|int }}%;"></div>
+            </div>
+            <p style="font-size: 12px; color: var(--text-dim);">{{ item.detail }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ lucide('bar-chart', 22) }}</div>
+        <h4>No breakdown available yet</h4>
+        <p>Once you upload a resume, your section, keyword, impact, and length scores appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Row 3: Next Steps + Recent Activity -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('check-circle', 18) }}
+        <span>Next Steps</span>
+      </div>
+    </div>
+
+    {% if next_steps %}
+      <div class="progress-list">
+        {% for step in next_steps %}
+          <div class="progress-item">
+            <div>
+              <strong style="font-size: 14px; display: block;">{{ step.title }}</strong>
+              <span style="font-size: 12px; color: var(--text-dim);">{{ step.detail }}</span>
+            </div>
+            <a href="{{ step.url }}" class="btn btn-outline btn-sm" style="flex-shrink: 0;">{{ step.action_label }}</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ lucide('award', 22) }}</div>
+        <h4>All core steps completed</h4>
+        <p>You can upload a revised resume, practice more interviews, or update your roadmap anytime.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">
+        {{ lucide('folder', 18) }}
+        <span>Recent Activity</span>
+      </div>
+    </div>
+
+    {% if recent_activity %}
+      <div class="progress-list">
+        {% for act in recent_activity %}
+          <div class="progress-item">
+            <div>
+              <span class="badge badge-green" style="margin-bottom: 4px;">{{ act.kind }}</span>
+              <strong style="font-size: 14px; display: block;">{{ act.title }}</strong>
+              <span style="font-size: 12px; color: var(--text-dim);">{{ act.meta }}{% if act.date %} &bull; {{ act.date }}{% endif %}</span>
+            </div>
+            <a href="{{ act.url }}" class="btn btn-outline btn-sm" style="flex-shrink: 0;">Open</a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">{{ lucide('folder', 22) }}</div>
+        <h4>No saved activity yet</h4>
+        <p>Your resume checks, career advice, interview practice, and roadmaps will show up here.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

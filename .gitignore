@@ -1,8 +1,25 @@
+# Environments
 .env
+venv/
+env/
+
+# Byte-compiled / optimized / DLL files
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
 
-database/*.db
+# Databases & runtime data
+instance/
+database/
+*.db
 
-uploads/resumes/*
-uplodes/*
+# User uploads, logs & backups
+uploads/
+logs/
+*.log
+backups/
+
+# Testing & caches
+.pytest_cache/
+.coverage
+htmlcov/
