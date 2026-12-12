@@ -6,7 +6,7 @@ from app.utils.validators import validate_pdf_upload
 from app.services.resume_parser import extract_text_from_pdf, detect_skills, compute_ats_breakdown
 from app.agents.resume_agent import ResumeAgent
 from app.models.resume import ResumeModel
-from app.services.ai_service import AIServiceError
+from app.services.ai_service import AIServiceError, log_gemini_error
 
 resume_bp = Blueprint("resume", __name__)
 
@@ -71,7 +71,8 @@ def index():
                     return redirect(url_for("resume.view_report", resume_id=resume_id))
                 except AIServiceError as ai_err:
                     error_message = ai_err.message
-                except Exception:
+                except Exception as e:
+                    log_gemini_error("resume_route", e)
                     error_message = "An unexpected error occurred while analyzing your resume. Please try again."
 
     history = ResumeModel.get_by_user(user_id, limit=5)

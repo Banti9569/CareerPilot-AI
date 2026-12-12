@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, session, flash, g
 from app.utils.decorators import login_required
 from app.agents.career_agent import CareerAgent
 from app.models.history import HistoryModel
-from app.services.ai_service import AIServiceError
+from app.services.ai_service import AIServiceError, log_gemini_error
 
 career_bp = Blueprint("career", __name__)
 
@@ -64,7 +64,8 @@ def index():
                 career_data = data
             except AIServiceError as ai_err:
                 error_message = ai_err.message
-            except Exception:
+            except Exception as e:
+                log_gemini_error("career_route", e)
                 error_message = "Unable to generate career guidance right now. Please try again."
 
     if not career_data and not error_message:

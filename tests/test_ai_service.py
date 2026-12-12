@@ -119,21 +119,22 @@ def test_startup_logs_gemini_key_presence_without_exposing_key(capsys, tmp_path)
 
     create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": secret_sentinel})
     out_yes = capsys.readouterr().out
-    assert "GEMINI_API_KEY found = yes" in out_yes
+    assert "GEMINI_KEY_FOUND: True" in out_yes
     assert secret_sentinel not in out_yes
 
     create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": ""})
     out_no = capsys.readouterr().out
-    assert "GEMINI_API_KEY found = no" in out_no
+    assert "GEMINI_KEY_FOUND: False" in out_no
 
 
 def test_gemini_error_prints_to_stdout_with_model_type_and_message(app, capsys):
-    app.config["GEMINI_API_KEY"] = "fake_key_for_test"
+    secret_sentinel = "AIzaTestSecretKeyShouldNeverAppear"
+    app.config["GEMINI_API_KEY"] = secret_sentinel
     app.config["GEMINI_MODELS"] = ["gemini-3.8-flash"]
 
     class FakeModels:
         def generate_content(self, **kwargs):
-            raise RuntimeError("simulated render timeout")
+            raise RuntimeError(f"simulated render timeout using {secret_sentinel}")
 
     class FakeClient:
         models = FakeModels()
@@ -145,6 +146,8 @@ def test_gemini_error_prints_to_stdout_with_model_type_and_message(app, capsys):
                     generate_ai("Unique stdout log test 13579")
 
     stdout = capsys.readouterr().out
+    assert "GEMINI_ERROR:" in stdout
     assert "gemini-3.8-flash" in stdout
     assert "RuntimeError" in stdout
     assert "simulated render timeout" in stdout
+    assert secret_sentinel not in stdout

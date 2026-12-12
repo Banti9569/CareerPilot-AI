@@ -24,30 +24,58 @@ class AIServiceError(Exception):
         self.can_retry = can_retry
 
 
+def _redact_key(text: str) -> str:
+    """Ensure GEMINI_API_KEY is never exposed in log messages."""
+    msg = str(text or "")
+    try:
+        key = (current_app.config.get("GEMINI_API_KEY") if current_app else None) or os.getenv("GEMINI_API_KEY") or ""
+        if key and len(key) > 6 and key in msg:
+            msg = msg.replace(key, "[REDACTED]")
+    except Exception:
+        pass
+    return msg
+
+
+def log_gemini_error(model: str, exc: Exception):
+    """Print Gemini failure details to stdout for Render Logs and append to log file."""
+    safe_msg = _redact_key(str(exc))
+    err_type = type(exc).__name__
+    print("GEMINI_ERROR:", model, err_type, safe_msg, flush=True)
+    _log_error(f"Model [{model}] {err_type} - {safe_msg}")
+
+
 def _get_client():
     api_key = current_app.config.get("GEMINI_API_KEY") if current_app else os.getenv("GEMINI_API_KEY")
     if not api_key or api_key == "your_gemini_api_key_here":
-        _log_error("Model [none] AuthError - GEMINI_API_KEY is missing or placeholder.")
-        raise AIServiceError(
+        err = AIServiceError(
             "Gemini API key is not configured. Please add a valid GEMINI_API_KEY to your .env file.",
             technical_details="Missing GEMINI_API_KEY",
             can_retry=False
         )
-    return genai.Client(api_key=api_key)
+        log_gemini_error("client_setup", err)
+        raise err
+    try:
+        return genai.Client(api_key=api_key)
+    except Exception as e:
+        log_gemini_error("client_setup", e)
+        raise AIServiceError(
+            "Could not initialize Gemini AI client. Please verify GEMINI_API_KEY.",
+            technical_details=_redact_key(str(e)),
+            can_retry=False
+        )
 
 
 def _log_error(msg: str):
     timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-    line = f"[{timestamp}] {msg}"
-    print(f"[GEMINI ERROR] {line}", flush=True)
+    line = f"[{timestamp}] {_redact_key(msg)}"
     try:
         log_dir = Path(current_app.config.get("LOG_DIR", "logs")) if current_app else Path("logs")
         log_dir.mkdir(exist_ok=True)
         log_file = log_dir / "gemini_errors.log"
         with open(log_file, "a", encoding="utf-8") as f:
             f.write(line + "\n")
-    except Exception:
-        pass
+    except Exception as log_exc:
+        print("GEMINI_ERROR:", "file_log", type(log_exc).__name__, _redact_key(str(log_exc)), flush=True)
 
 
 def _get_cache(prompt_hash: str, db_path: str):
@@ -61,7 +89,7 @@ def _get_cache(prompt_hash: str, db_path: str):
             if row:
                 return row[0]
     except Exception as e:
-        _log_error(f"Cache read error: {e}")
+        log_gemini_error("cache_read", e)
     return None
 
 
@@ -77,7 +105,7 @@ def _set_cache(prompt_hash: str, response_text: str, db_path: str):
             )
             conn.commit()
     except Exception as e:
-        _log_error(f"Cache write error: {e}")
+        log_gemini_error("cache_write", e)
 
 
 def clean_ai_text(value: str) -> str:
@@ -191,9 +219,9 @@ def generate_ai(prompt: str, system_instruction: str = None) -> str:
                 raise ValueError("Gemini returned an empty response.")
 
             except Exception as e:
-                err_text = str(e)
+                err_text = _redact_key(str(e))
                 last_error = e
-                _log_error(f"Model [{model}] Attempt {attempt} failed: {type(e).__name__} - {err_text}")
+                log_gemini_error(model, e)
 
                 # Invalid API key: fail immediately without retrying other models
                 if "API_KEY_INVALID" in err_text or "401" in err_text or "403" in err_text:
@@ -210,7 +238,7 @@ def generate_ai(prompt: str, system_instruction: str = None) -> str:
                 if attempt < 2:
                     time.sleep(0.8 * attempt)
 
-    raw_error_str = str(last_error) if last_error else "Unknown error"
+    raw_error_str = _redact_key(str(last_error)) if last_error else "Unknown error"
     if "429" in raw_error_str or "RESOURCE_EXHAUSTED" in raw_error_str or "quota" in raw_error_str.lower():
         friendly_msg = "Gemini API rate limit or quota reached. Please wait a moment and try again."
     elif "503" in raw_error_str or "UNAVAILABLE" in raw_error_str:

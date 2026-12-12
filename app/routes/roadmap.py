@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, session, jsonify, flash, 
 from app.utils.decorators import login_required
 from app.agents.learning_agent import LearningAgent
 from app.models.history import HistoryModel
-from app.services.ai_service import AIServiceError
+from app.services.ai_service import AIServiceError, log_gemini_error
 
 roadmap_bp = Blueprint("roadmap", __name__)
 
@@ -50,7 +50,8 @@ def index():
                 return redirect(url_for("roadmap.view_roadmap", roadmap_id=roadmap_id))
             except AIServiceError as ai_err:
                 error_message = ai_err.message
-            except Exception:
+            except Exception as e:
+                log_gemini_error("roadmap_route", e)
                 error_message = "Unable to generate learning roadmap right now. Please try again."
 
     roadmap_data = None if error_message else HistoryModel.get_latest_roadmap(user_id)

@@ -2,7 +2,7 @@ from flask import Blueprint, render_template, request, session, jsonify, flash, 
 from app.utils.decorators import login_required
 from app.agents.interview_agent import InterviewAgent
 from app.models.history import HistoryModel
-from app.services.ai_service import AIServiceError
+from app.services.ai_service import AIServiceError, log_gemini_error
 
 interview_bp = Blueprint("interview", __name__)
 
@@ -44,7 +44,8 @@ def index():
                 return redirect(url_for("interview.view_session", session_id=interview_id))
             except AIServiceError as ai_err:
                 error_message = ai_err.message
-            except Exception:
+            except Exception as e:
+                log_gemini_error("interview_route", e)
                 error_message = "Unable to generate interview questions right now. Please try again."
 
     past_interviews = HistoryModel.get_interviews(user_id, limit=8)
