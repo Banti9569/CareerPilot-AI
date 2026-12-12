@@ -1,4 +1,5 @@
 import os
+import hashlib
 from datetime import datetime
 from flask import Flask, render_template, session, g, flash, redirect, url_for
 
@@ -14,11 +15,16 @@ def create_app(config_name="default", config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Log only whether GEMINI_API_KEY is present (never log the key itself)
-    key = (app.config.get("GEMINI_API_KEY") or "").strip()
-    if key == "your_gemini_api_key_here":
-        key = ""
-    print("GEMINI_KEY_FOUND:", bool(key), flush=True)
+    # Log only whether GEMINI_API_KEY is present + safe fingerprint (never log the full key)
+    raw_key = app.config.get("GEMINI_API_KEY") or ""
+    clean_key = raw_key.strip()
+    is_real_key = bool(clean_key and clean_key != "your_gemini_api_key_here")
+    print("GEMINI_KEY_FOUND:", is_real_key, flush=True)
+
+    key_len = len(raw_key)
+    key_prefix = raw_key[:3] if key_len > 3 else ""
+    key_sha8 = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:8] if raw_key else "none"
+    print("GEMINI_KEY_INFO:", f"len={key_len}", f"prefix={key_prefix}", f"sha256={key_sha8}", flush=True)
 
     # Initialize SQLite database & migrations
     init_db(app.config["DB_PATH"])
