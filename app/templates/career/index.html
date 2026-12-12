@@ -2,7 +2,7 @@
 {% from "partials/icons.html" import lucide %}
 
 {% block title %}Career Advice{% endblock %}
-{% block page_title %}Career Advice{% endblock %}
+{% block page_title %}Career{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 24px;">
@@ -122,7 +122,7 @@
           <div class="timeline-step">
             <div class="timeline-marker">{{ loop.index }}</div>
             <div class="timeline-card">
-              <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ step }}</p>
+              <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ step|inline_code }}</p>
             </div>
           </div>
         {% endfor %}
@@ -136,7 +136,7 @@
         {{ lucide('info', 18) }}
         <span>Advisor Summary</span>
       </div>
-      <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ career_data.final_advice }}</p>
+      <p style="font-size: 14px; color: var(--text-main); margin: 0;">{{ career_data.final_advice|inline_code }}</p>
     </div>
   {% endif %}
 {% elif not error_message %}

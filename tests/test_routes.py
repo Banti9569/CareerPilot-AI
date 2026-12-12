@@ -70,10 +70,20 @@ def test_jobs_route_removed(auth_client):
 
 
 def test_authenticated_pages_and_sidebar(auth_client):
-    routes = ["/dashboard", "/resume", "/ats", "/career", "/interview", "/learning", "/roadmap", "/profile"]
-    for r in routes:
+    expected_titles = {
+        "/dashboard": b'<div class="page-title">Dashboard</div>',
+        "/resume": b'<div class="page-title">Resume</div>',
+        "/ats": b'<div class="page-title">Resume</div>',
+        "/career": b'<div class="page-title">Career</div>',
+        "/interview": b'<div class="page-title">Interview</div>',
+        "/learning": b'<div class="page-title">Roadmap</div>',
+        "/roadmap": b'<div class="page-title">Roadmap</div>',
+        "/profile": b'<div class="page-title">Profile</div>',
+    }
+    for r, expected_title in expected_titles.items():
         res = auth_client.get(r)
         assert res.status_code == 200, f"Route {r} returned {res.status_code}"
+        assert expected_title in res.data, f"Route {r} missing topbar title {expected_title}"
         assert b"Job Recommendations" not in res.data
         assert b"Apply Now" not in res.data
         assert b"profileDropdownBtn" not in res.data
@@ -229,10 +239,10 @@ def test_career_interview_learning_and_gemini_error_handling(auth_client, app):
         assert c_res.status_code == 200
         assert b"Backend Python Engineer" in c_res.data
 
-    # 3. Interview generation & toggle saves to SQLite
+    # 3. Interview generation & toggle saves to SQLite (also test safe inline `code` formatting)
     int_json = json.dumps({
         "items": [
-            {"category": "Technical", "question": "Explain REST APIs.", "answer": "Stateless HTTP architecture.", "tip": "Mention status codes."},
+            {"category": "Technical", "question": "Explain `REST` APIs.", "answer": "Use `GET` and `<script>alert(1)</script>` safely.", "tip": "Mention `200` status codes."},
             {"category": "HR", "question": "Tell me about a challenge.", "answer": "Use STAR format.", "tip": "Stay concise."}
         ]
     })
@@ -243,7 +253,10 @@ def test_career_interview_learning_and_gemini_error_handling(auth_client, app):
             "interview_type": "Both"
         }, follow_redirects=True)
         assert i_res.status_code == 200
-        assert b"Explain REST APIs." in i_res.data
+        assert b"Explain <code>REST</code> APIs." in i_res.data
+        assert b"Use <code>GET</code>" in i_res.data
+        assert b"<script>alert(1)</script>" not in i_res.data
+        assert b"<code>200</code>" in i_res.data
         assert b"HR" in i_res.data
 
     with app.app_context():
@@ -292,6 +305,15 @@ def test_career_interview_learning_and_gemini_error_handling(auth_client, app):
     assert b"Interview practice: Backend Engineer" in dash.data
     assert b"Learning roadmap: Backend Engineer" in dash.data
     assert b"Practice interview questions" not in dash.data
+
+
+def test_inline_code_filter_escapes_html(app):
+    rendered = app.jinja_env.filters["inline_code"]("Run `SELECT *` and <img src=x onerror=alert(1)> or `<b>tag</b>`")
+    html = str(rendered)
+    assert "<code>SELECT *</code>" in html
+    assert "<img" not in html
+    assert "&lt;img" in html
+    assert "<code>&lt;b&gt;tag&lt;/b&gt;</code>" in html
 
 
 def test_invalid_inputs_and_empty_pdf_rejected(auth_client, app, tmp_path):

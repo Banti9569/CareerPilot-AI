@@ -114,24 +114,19 @@ def test_generate_ai_fallback_from_404_503_to_backup_model(app):
 
 
 def test_startup_logs_gemini_key_presence_without_exposing_key(capsys, tmp_path):
-    import hashlib
     db_file = str(tmp_path / "startup_test.db")
     secret_sentinel = "SECRET_SENTINEL_NEVER_LOG_THIS_KEY_98765"
-    expected_sha8 = hashlib.sha256(secret_sentinel.encode("utf-8")).hexdigest()[:8]
 
     create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": secret_sentinel})
     out_yes = capsys.readouterr().out
     assert "GEMINI_KEY_FOUND: True" in out_yes
-    assert "GEMINI_KEY_INFO:" in out_yes
-    assert f"len={len(secret_sentinel)}" in out_yes
-    assert "prefix=SEC" in out_yes
-    assert f"sha256={expected_sha8}" in out_yes
+    assert "GEMINI_KEY_INFO" not in out_yes
     assert secret_sentinel not in out_yes
 
     create_app("development", {"TESTING": True, "DB_PATH": db_file, "GEMINI_API_KEY": ""})
     out_no = capsys.readouterr().out
     assert "GEMINI_KEY_FOUND: False" in out_no
-    assert "GEMINI_KEY_INFO: len=0 prefix= sha256=none" in out_no
+    assert "GEMINI_KEY_INFO" not in out_no
 
 
 def test_gemini_error_prints_to_stdout_with_model_type_and_message(app, capsys):

@@ -2,7 +2,7 @@
 {% from "partials/icons.html" import lucide %}
 
 {% block title %}Interview Preparation{% endblock %}
-{% block page_title %}Interview Preparation{% endblock %}
+{% block page_title %}Interview{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
@@ -102,7 +102,7 @@
                 <span class="badge badge-blue">Q{{ loop.index }}</span>
                 <span class="badge {% if 'hr' in q_cat|lower %}badge-purple{% else %}badge-neutral{% endif %}">{{ q_cat }}</span>
               </div>
-              <strong style="font-size: 14px; color: var(--text-main); display: block;">{{ q }}</strong>
+              <strong style="font-size: 14px; color: var(--text-main); display: block;">{{ q|inline_code }}</strong>
             </div>
           </div>
           <span class="accordion-chevron" style="color: var(--text-dim); font-size: 12px;">
@@ -116,7 +116,7 @@
               Sample Answer
             </strong>
             <div style="padding: 12px 14px; background: var(--bg-main); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-main);">
-              {{ active_session.answers[idx] if active_session.answers and idx < active_session.answers|length else 'Structure your answer clearly with context, actions taken, and outcomes.' }}
+              {{ (active_session.answers[idx] if active_session.answers and idx < active_session.answers|length else 'Structure your answer clearly with context, actions taken, and outcomes.')|inline_code }}
             </div>
           </div>
 
@@ -125,7 +125,7 @@
               Preparation Tip
             </strong>
             <div style="padding: 12px 14px; background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: var(--radius-md); font-size: 13px; color: var(--text-main);">
-              {{ active_session.tips[idx] if active_session.tips and idx < active_session.tips|length else 'Keep your response concise and back up claims with real project examples.' }}
+              {{ (active_session.tips[idx] if active_session.tips and idx < active_session.tips|length else 'Keep your response concise and back up claims with real project examples.')|inline_code }}
             </div>
           </div>
         </div>

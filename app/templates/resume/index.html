@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% from "partials/icons.html" import lucide %}
 
-{% block title %}Resume Analysis{% endblock %}
-{% block page_title %}Resume Analysis{% endblock %}
+{% block title %}Resume{% endblock %}
+{% block page_title %}Resume{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 24px;">
@@ -181,7 +181,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for edu in analysis.education %}
-      <li>{{ edu }}</li>
+      <li>{{ edu|inline_code }}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -200,7 +200,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for exp in analysis.experience %}
-      <li>{{ exp }}</li>
+      <li>{{ exp|inline_code }}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -219,7 +219,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for prj in analysis.projects %}
-      <li>{{ prj }}</li>
+      <li>{{ prj|inline_code }}</li>
       {% endfor %}
     </ul>
     {% else %}
@@ -240,7 +240,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for st in analysis.strengths %}
-      <li>{{ st }}</li>
+      <li>{{ st|inline_code }}</li>
       {% else %}
       <li>No strengths returned.</li>
       {% endfor %}
@@ -257,7 +257,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for wk in analysis.weaknesses %}
-      <li>{{ wk }}</li>
+      <li>{{ wk|inline_code }}</li>
       {% else %}
       <li>No specific weaknesses flagged.</li>
       {% endfor %}
@@ -274,7 +274,7 @@
     <ul
       style="padding-left: 18px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 6px;">
       {% for sg in analysis.suggestions %}
-      <li>{{ sg }}</li>
+      <li>{{ sg|inline_code }}</li>
       {% else %}
       <li>No additional suggestions.</li>
       {% endfor %}

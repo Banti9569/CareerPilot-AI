@@ -1,4 +1,5 @@
 {% from "partials/icons.html" import lucide %}
+{% from "partials/topbar.html" import render_topbar %}
 {% set use_app_shell = current_user is not none and request.blueprint not in ['main', 'auth'] %}
 <!DOCTYPE html>
 <html lang="en">
@@ -16,7 +17,8 @@
       {% include "partials/sidebar.html" %}
 
       <div class="main-wrapper">
-        {% include "partials/topbar.html" %}
+        {% set current_page_title %}{% block page_title %}Dashboard{% endblock %}{% endset %}
+        {{ render_topbar(current_page_title|trim) }}
 
         <main class="main-content">
           {% with messages = get_flashed_messages(with_categories=true) %}

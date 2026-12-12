@@ -2,7 +2,7 @@
 {% from "partials/icons.html" import lucide %}
 
 {% block title %}Learning Roadmap{% endblock %}
-{% block page_title %}Learning Roadmap{% endblock %}
+{% block page_title %}Roadmap{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
@@ -121,13 +121,13 @@
               <input type="checkbox" class="roadmap-step-check" data-roadmap="{{ roadmap.id }}" data-step="{{ step_idx }}" {% if is_done %}checked{% endif %} style="margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent-green);">
               <div style="flex: 1;">
                 {% if step is mapping %}
-                  <h4 style="margin-bottom: 8px;">{{ step.stage or ('Stage ' ~ loop.index) }}</h4>
+                  <h4 style="margin-bottom: 8px;">{{ (step.stage or ('Stage ' ~ loop.index))|inline_code }}</h4>
                   {% if step.topics %}
                     <div style="margin-bottom: 8px;">
                       <span style="font-size: 12px; font-weight: 600; color: var(--text-dim); display: block; margin-bottom: 4px;">Topics</span>
                       <ul style="padding-left: 18px; font-size: 13px; color: var(--text-muted);">
                         {% for topic in step.topics %}
-                          <li>{{ topic }}</li>
+                          <li>{{ topic|inline_code }}</li>
                         {% endfor %}
                       </ul>
                     </div>
@@ -141,12 +141,12 @@
                   {% endif %}
                   {% if step.project %}
                     <div style="padding: 8px 12px; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: var(--radius-sm); font-size: 13px; color: #065F46;">
-                      <strong>Practical Project:</strong> {{ step.project }}
+                      <strong>Practical Project:</strong> {{ step.project|inline_code }}
                     </div>
                   {% endif %}
                 {% else %}
                   <h4 style="margin-bottom: 4px;">Stage {{ loop.index }}</h4>
-                  <p style="font-size: 13px; margin: 0;">{{ step }}</p>
+                  <p style="font-size: 13px; margin: 0;">{{ step|inline_code }}</p>
                 {% endif %}
               </div>
             </label>
@@ -198,7 +198,7 @@
   {% if roadmap.final_advice %}
     <div class="card" style="border-left: 4px solid var(--accent-green); margin-bottom: 24px;">
       <strong style="display: block; margin-bottom: 6px; font-size: 14px;">Study Advice</strong>
-      <p style="font-size: 13px; margin: 0;">{{ roadmap.final_advice }}</p>
+      <p style="font-size: 13px; margin: 0;">{{ roadmap.final_advice|inline_code }}</p>
     </div>
   {% endif %}
 {% elif not error_message %}

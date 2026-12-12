@@ -2,7 +2,7 @@
 {% from "partials/icons.html" import lucide %}
 
 {% block title %}ATS Score{% endblock %}
-{% block page_title %}ATS Score{% endblock %}
+{% block page_title %}Resume{% endblock %}
 
 {% block content %}
 <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px;">
@@ -163,7 +163,7 @@
     </div>
     <ul style="padding-left: 20px; font-size: 13px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px;">
       {% for s in report.suggestions %}
-        <li>{{ s }}</li>
+        <li>{{ s|inline_code }}</li>
       {% else %}
         <li>Tailor your resume keywords to match each target job description.</li>
       {% endfor %}

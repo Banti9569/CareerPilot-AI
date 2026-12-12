@@ -1,7 +1,8 @@
 import os
-import hashlib
+import re
 from datetime import datetime
 from flask import Flask, render_template, session, g, flash, redirect, url_for
+from markupsafe import Markup, escape
 
 from app.config import config_by_name
 from app.extensions import close_db, generate_csrf_token, validate_csrf
@@ -15,16 +16,10 @@ def create_app(config_name="default", config_overrides=None):
     if config_overrides:
         app.config.update(config_overrides)
 
-    # Log only whether GEMINI_API_KEY is present + safe fingerprint (never log the full key)
-    raw_key = app.config.get("GEMINI_API_KEY") or ""
-    clean_key = raw_key.strip()
-    is_real_key = bool(clean_key and clean_key != "your_gemini_api_key_here")
+    # Log only whether GEMINI_API_KEY is present (never log the key itself)
+    raw_key = (app.config.get("GEMINI_API_KEY") or "").strip()
+    is_real_key = bool(raw_key and raw_key != "your_gemini_api_key_here")
     print("GEMINI_KEY_FOUND:", is_real_key, flush=True)
-
-    key_len = len(raw_key)
-    key_prefix = raw_key[:3] if key_len > 3 else ""
-    key_sha8 = hashlib.sha256(raw_key.encode("utf-8")).hexdigest()[:8] if raw_key else "none"
-    print("GEMINI_KEY_INFO:", f"len={key_len}", f"prefix={key_prefix}", f"sha256={key_sha8}", flush=True)
 
     # Initialize SQLite database & migrations
     init_db(app.config["DB_PATH"])
@@ -56,6 +51,15 @@ def create_app(config_name="default", config_overrides=None):
             "user_name": session.get("user_name"),
             "user_email": session.get("user_email")
         }
+
+    # Safely format `inline code` spans after HTML-escaping to prevent HTML injection
+    @app.template_filter("inline_code")
+    def inline_code_filter(text):
+        if not text:
+            return ""
+        escaped = str(escape(str(text)))
+        formatted = re.sub(r"`([^`\n]+)`", r"<code>\1</code>", escaped)
+        return Markup(formatted)
 
     # Register Blueprints
     from app.routes.main import main_bp
